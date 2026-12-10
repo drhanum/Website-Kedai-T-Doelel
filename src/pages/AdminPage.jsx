@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ArrowLeft, CalendarDays, ImagePlus, LogOut, Pencil, Plus, Store, Trash2 } from 'lucide-react'
+import { Alert, Button, Card, Col, Container, Form, Modal, Nav, Row, Spinner } from 'react-bootstrap'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { formatPriceRange } from '../lib/formatPriceRange'
@@ -39,26 +40,40 @@ function AdminPage({ section = 'home' }) {
   const [otpCode, setOtpCode] = useState('')
   const [otpSent, setOtpSent] = useState(false)
   const [otpLoading, setOtpLoading] = useState(false)
+  const [productsLoading, setProductsLoading] = useState(false)
+  const [momentsLoading, setMomentsLoading] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState(null)
+  const [deleting, setDeleting] = useState(false)
 
   const loadProducts = useCallback(async () => {
     if (!supabase) return
-    const { data, error } = await supabase
-      .from('products')
-      .select('*')
-      .order('created_at', { ascending: false })
-    if (error) setMessage(error.message)
-    else setProducts(data ?? [])
+    setProductsLoading(true)
+    try {
+      const { data, error } = await supabase
+        .from('products')
+        .select('*')
+        .order('created_at', { ascending: false })
+      if (error) setMessage(error.message)
+      else setProducts(data ?? [])
+    } finally {
+      setProductsLoading(false)
+    }
   }, [])
 
   const loadMoments = useCallback(async () => {
     if (!supabase) return
-    const { data, error } = await supabase
-      .from('special_moments')
-      .select('*')
-      .order('event_date', { ascending: false })
-      .order('created_at', { ascending: false })
-    if (error) setMomentMessage(error.message)
-    else setMoments(data ?? [])
+    setMomentsLoading(true)
+    try {
+      const { data, error } = await supabase
+        .from('special_moments')
+        .select('*')
+        .order('event_date', { ascending: false })
+        .order('created_at', { ascending: false })
+      if (error) setMomentMessage(error.message)
+      else setMoments(data ?? [])
+    } finally {
+      setMomentsLoading(false)
+    }
   }, [])
 
   useEffect(() => {
@@ -216,13 +231,6 @@ function AdminPage({ section = 'home' }) {
     })
   }
 
-  const deleteProduct = async (product) => {
-    if (!window.confirm(`Hapus produk "${product.name}"?`)) return
-    const { error } = await supabase.from('products').delete().eq('id', product.id)
-    if (error) setMessage(error.message)
-    else loadProducts()
-  }
-
   const updateMomentForm = (event) => {
     const { name, value } = event.target
     setMomentForm((current) => ({ ...current, [name]: value }))
@@ -295,11 +303,23 @@ function AdminPage({ section = 'home' }) {
     setMomentMessage('')
   }
 
-  const deleteMoment = async (moment) => {
-    if (!window.confirm(`Hapus dokumentasi "${moment.title}"?`)) return
-    const { error } = await supabase.from('special_moments').delete().eq('id', moment.id)
-    if (error) setMomentMessage(error.message)
-    else loadMoments()
+  const confirmDelete = async () => {
+    if (!deleteTarget || !supabase) return
+    setDeleting(true)
+    try {
+      const table = deleteTarget.type === 'product' ? 'products' : 'special_moments'
+      const { error } = await supabase.from(table).delete().eq('id', deleteTarget.item.id)
+      if (error) throw error
+
+      setDeleteTarget(null)
+      if (deleteTarget.type === 'product') await loadProducts()
+      else await loadMoments()
+    } catch (error) {
+      if (deleteTarget.type === 'product') setMessage(error.message)
+      else setMomentMessage(error.message)
+    } finally {
+      setDeleting(false)
+    }
   }
 
   if (!supabase) {
@@ -313,139 +333,183 @@ function AdminPage({ section = 'home' }) {
   if (!session) {
     return (
       <div className="admin-page">
-        <form className="admin-login" onSubmit={otpSent ? verifyEmailOtp : sendEmailOtp}>
+        <Form className="admin-login" onSubmit={otpSent ? verifyEmailOtp : sendEmailOtp}>
           <p className="eyebrow">Area pemilik toko</p>
           <h1>Masuk via Email</h1>
-          <label>Email admin<input type="email" autoComplete="email" value={email} onChange={(event) => { setEmail(event.target.value); setOtpSent(false); setOtpCode('') }} placeholder="email@contoh.com" required /></label>
+          <Form.Group>
+            <Form.Label>Email admin</Form.Label>
+            <Form.Control
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(event) => { setEmail(event.target.value); setOtpSent(false); setOtpCode('') }}
+              placeholder="email@contoh.com"
+              required
+            />
+          </Form.Group>
           {otpSent && (
-            <label>Kode OTP<input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength="8" value={otpCode} onChange={(event) => setOtpCode(event.target.value.replace(/\D/g, ''))} placeholder="Kode dari email" required /></label>
+            <Form.Group>
+              <Form.Label>Kode OTP</Form.Label>
+              <Form.Control
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength="8"
+                value={otpCode}
+                onChange={(event) => setOtpCode(event.target.value.replace(/\D/g, ''))}
+                placeholder="Kode dari email"
+                required
+              />
+            </Form.Group>
           )}
-          {authError && <p className="admin-error">{authError}</p>}
-          {message && !authError && <p className="admin-message">{message}</p>}
-          <button type="submit" className="primary-button" disabled={otpLoading}>
-            {otpLoading ? 'Memproses...' : otpSent ? 'Verifikasi OTP' : 'Kirim Kode Email'}
-          </button>
-          {otpSent && <button type="button" className="outline-button" onClick={sendEmailOtp}>Kirim ulang OTP</button>}
-        </form>
+          {authError && <Alert variant="danger" className="mb-0">{authError}</Alert>}
+          {message && !authError && <Alert variant="info" className="mb-0">{message}</Alert>}
+          <Button type="submit" variant="danger" className="primary-button" disabled={otpLoading}>
+            {otpLoading ? <><Spinner size="sm" animation="border" /> Memproses...</> : otpSent ? 'Verifikasi OTP' : 'Kirim Kode Email'}
+          </Button>
+          {otpSent && <Button type="button" variant="outline-danger" className="outline-button" onClick={sendEmailOtp}>Kirim ulang OTP</Button>}
+        </Form>
       </div>
     )
   }
 
   return (
     <div className="admin-page">
-      <div className="admin-header container">
+      <Container className="admin-header">
         <div><p className="eyebrow">Dashboard toko</p><h1>Dashboard Toko</h1></div>
-        <button type="button" className="outline-button" onClick={logout}><LogOut size={16} /> Keluar</button>
-      </div>
+        <Button type="button" variant="outline-danger" className="outline-button" onClick={logout}><LogOut size={16} /> Keluar</Button>
+      </Container>
 
       {section === 'home' ? (
-        <div className="admin-dashboard-options container">
-          <Link to="/admin/kelola-toko" className="admin-dashboard-option">
-            <Store size={26} />
-            <div>
-              <h2>Kelola Toko</h2>
-              <p>Atur katalog produk, harga, dan foto produk.</p>
-            </div>
-          </Link>
-          <Link to="/admin/momen-spesial" className="admin-dashboard-option">
-            <CalendarDays size={26} />
-            <div>
-              <h2>Momen Spesial</h2>
-              <p>Unggah dokumentasi event dan kelola cerita kegiatan.</p>
-            </div>
-          </Link>
-        </div>
+        <Container className="admin-dashboard-options">
+          <Row className="g-4">
+            <Col md={6}>
+              <Card as={Link} to="/admin/kelola-toko" className="admin-dashboard-option h-100">
+                <Store size={26} />
+                <div><h2>Kelola Toko</h2><p>Atur katalog produk, harga, dan foto produk.</p></div>
+              </Card>
+            </Col>
+            <Col md={6}>
+              <Card as={Link} to="/admin/momen-spesial" className="admin-dashboard-option h-100">
+                <CalendarDays size={26} />
+                <div><h2>Momen Spesial</h2><p>Unggah dokumentasi event dan kelola cerita kegiatan.</p></div>
+              </Card>
+            </Col>
+          </Row>
+        </Container>
       ) : (
-        <>
-          <nav className="admin-dashboard-nav container" aria-label="Navigasi dashboard">
-            <Link to="/admin" className="admin-back-link"><ArrowLeft size={16} /> Kembali ke Dashboard</Link>
-            <Link className={section === 'products' ? 'active' : ''} to="/admin/kelola-toko">Kelola Toko</Link>
-            <Link className={section === 'moments' ? 'active' : ''} to="/admin/momen-spesial">Momen Spesial</Link>
-          </nav>
-        </>
+        <Nav as="nav" className="admin-dashboard-nav container" aria-label="Navigasi dashboard">
+          <Nav.Link as={Link} to="/admin" className="admin-back-link"><ArrowLeft size={16} /> Kembali ke Dashboard</Nav.Link>
+          <Nav.Link as={Link} active={section === 'products'} to="/admin/kelola-toko">Kelola Toko</Nav.Link>
+          <Nav.Link as={Link} active={section === 'moments'} to="/admin/momen-spesial">Momen Spesial</Nav.Link>
+        </Nav>
       )}
 
-      {section === 'products' && <div className="admin-layout container">
-        <form className="admin-form" onSubmit={saveProduct}>
+      {section === 'products' && <Container className="admin-layout">
+        <Form className="admin-form" onSubmit={saveProduct}>
           <h2>{editingId ? 'Edit Produk' : 'Tambah Produk'}</h2>
-          <label>Nama Produk<input name="name" value={form.name} onChange={updateForm} required /></label>
-          <label>Kategori<select name="category" value={form.category} onChange={updateForm}><option value="kuliner">Kuliner / Makanan</option><option value="buket">Buket & Hampers</option><option value="mukena">Mukena & Ibadah</option></select></label>
-          <label>Sub-kategori<input name="subcategory" value={form.subcategory} onChange={updateForm} placeholder="Contoh: Mie" /></label>
-          <label>Harga minimum (Rp, opsional)<input name="price_min" type="number" min="0" value={form.price_min} onChange={updateForm} /></label>
-          <label>Harga maksimum (Rp, opsional)<input name="price_max" type="number" min="0" value={form.price_max} onChange={updateForm} /></label>
-          <label className="admin-checkbox"><input name="is_featured" type="checkbox" checked={form.is_featured} onChange={updateForm} />Tandai sebagai produk unggulan</label>
-          <label>Keterangan<textarea name="description" value={form.description} onChange={updateForm} rows="3" /></label>
-          <label className="admin-image-upload">
+          <Form.Group><Form.Label>Nama Produk</Form.Label><Form.Control name="name" value={form.name} onChange={updateForm} required /></Form.Group>
+          <Form.Group><Form.Label>Kategori</Form.Label><Form.Select name="category" value={form.category} onChange={updateForm}><option value="kuliner">Kuliner / Makanan</option><option value="buket">Buket & Hampers</option><option value="mukena">Mukena & Ibadah</option></Form.Select></Form.Group>
+          <Form.Group><Form.Label>Sub-kategori</Form.Label><Form.Control name="subcategory" value={form.subcategory} onChange={updateForm} placeholder="Contoh: Mie" /></Form.Group>
+          <Form.Group><Form.Label>Harga minimum (Rp, opsional)</Form.Label><Form.Control name="price_min" type="number" min="0" value={form.price_min} onChange={updateForm} /></Form.Group>
+          <Form.Group><Form.Label>Harga maksimum (Rp, opsional)</Form.Label><Form.Control name="price_max" type="number" min="0" value={form.price_max} onChange={updateForm} /></Form.Group>
+          <Form.Check className="admin-checkbox" name="is_featured" type="checkbox" checked={form.is_featured} onChange={updateForm} label="Tandai sebagai produk unggulan" />
+          <Form.Group><Form.Label>Keterangan</Form.Label><Form.Control as="textarea" name="description" value={form.description} onChange={updateForm} rows={3} /></Form.Group>
+          <Form.Label className="admin-image-upload">
             <ImagePlus size={20} />
             <span>{uploading ? 'Mengunggah...' : 'Upload foto produk'}</span>
-            <input type="file" accept="image/*" onChange={uploadImage} />
-          </label>
+            <Form.Control type="file" accept="image/*" onChange={uploadImage} />
+          </Form.Label>
           {form.image_url && <img className="admin-image-preview" src={form.image_url} alt="Preview produk" />}
-          {message && <p className="admin-message">{message}</p>}
-          <button type="submit" className="primary-button" disabled={uploading}>{editingId ? <Pencil size={16} /> : <Plus size={16} />} {editingId ? 'Simpan Perubahan' : 'Tambah Produk'}</button>
-        </form>
+          {message && <Alert variant="info" className="admin-message">{message}</Alert>}
+          <Button type="submit" variant="danger" className="primary-button" disabled={uploading}>{editingId ? <Pencil size={16} /> : <Plus size={16} />} {editingId ? 'Simpan Perubahan' : 'Tambah Produk'}</Button>
+        </Form>
 
         <div className="admin-products">
           <h2>Daftar Produk</h2>
+          {productsLoading && <p role="status"><Spinner size="sm" animation="border" className="me-2" />Memuat produk...</p>}
+          {!productsLoading && products.length === 0 && <p className="admin-list-empty">Belum ada produk.</p>}
           {products.map((product) => (
-            <article key={product.id} className="admin-product-row">
+            <Card as="article" key={product.id} className="admin-product-row">
               {product.image_url ? <img src={product.image_url} alt={product.name} /> : <div className="admin-product-placeholder">NT</div>}
               <div><strong>{product.name}</strong><span>{product.category} • {formatPriceRange(product)}{product.is_featured ? ' • Unggulan' : ''}</span></div>
-              <button type="button" className="icon-button" onClick={() => editProduct(product)} aria-label={`Edit ${product.name}`}><Pencil size={16} /></button>
-              <button type="button" className="icon-button danger" onClick={() => deleteProduct(product)} aria-label={`Hapus ${product.name}`}><Trash2 size={16} /></button>
-            </article>
+              <Button type="button" variant="outline-secondary" className="icon-button" onClick={() => editProduct(product)} aria-label={`Edit ${product.name}`}><Pencil size={16} /></Button>
+              <Button type="button" variant="outline-danger" className="icon-button danger" onClick={() => setDeleteTarget({ type: 'product', item: product })} aria-label={`Hapus ${product.name}`}><Trash2 size={16} /></Button>
+            </Card>
           ))}
         </div>
-      </div>}
+      </Container>}
 
       {section === 'moments' && <>
-        <div className="admin-section-heading container">
+        <Container className="admin-section-heading">
         <p className="eyebrow">Dokumentasi kegiatan</p>
         <h2>Momen Spesial</h2>
         <p>Tambahkan cerita dan foto saat Kedai T&apos;Doelel hadir di sebuah event.</p>
-        </div>
-        <div className="admin-layout container">
-        <form className="admin-form" onSubmit={saveMoment}>
+        </Container>
+        <Container className="admin-layout">
+        <Form className="admin-form" onSubmit={saveMoment}>
           <h2>{editingMomentId ? 'Edit Momen Spesial' : 'Tambah Momen Spesial'}</h2>
-          <label>Nama event<input name="title" value={momentForm.title} onChange={updateMomentForm} required /></label>
-          <label>Tanggal event<input name="event_date" type="date" value={momentForm.event_date} onChange={updateMomentForm} required /></label>
-          <label>Lokasi<input name="location" value={momentForm.location} onChange={updateMomentForm} placeholder="Contoh: Purwakarta" /></label>
-          <label>Cerita event<textarea name="description" value={momentForm.description} onChange={updateMomentForm} rows="3" /></label>
-          <label className="admin-image-upload">
+          <Form.Group><Form.Label>Nama event</Form.Label><Form.Control name="title" value={momentForm.title} onChange={updateMomentForm} required /></Form.Group>
+          <Form.Group><Form.Label>Tanggal event</Form.Label><Form.Control name="event_date" type="date" value={momentForm.event_date} onChange={updateMomentForm} required /></Form.Group>
+          <Form.Group><Form.Label>Lokasi</Form.Label><Form.Control name="location" value={momentForm.location} onChange={updateMomentForm} placeholder="Contoh: Purwakarta" /></Form.Group>
+          <Form.Group><Form.Label>Cerita event</Form.Label><Form.Control as="textarea" name="description" value={momentForm.description} onChange={updateMomentForm} rows={3} /></Form.Group>
+          <Form.Label className="admin-image-upload">
             <ImagePlus size={20} />
             <span>{uploading ? 'Mengunggah...' : 'Upload foto event'}</span>
-            <input type="file" accept="image/*" onChange={uploadMomentImage} disabled={uploading} />
-          </label>
+            <Form.Control type="file" accept="image/*" onChange={uploadMomentImage} disabled={uploading} />
+          </Form.Label>
           {momentForm.image_url && <img className="admin-image-preview" src={momentForm.image_url} alt="Preview foto event" />}
-          {momentMessage && <p className="admin-message">{momentMessage}</p>}
-          <button type="submit" className="primary-button" disabled={uploading}>
+          {momentMessage && <Alert variant="info" className="admin-message">{momentMessage}</Alert>}
+          <Button type="submit" variant="danger" className="primary-button" disabled={uploading}>
             {editingMomentId ? <Pencil size={16} /> : <Plus size={16} />}
             {editingMomentId ? 'Simpan Perubahan' : 'Tambah Momen'}
-          </button>
+          </Button>
           {editingMomentId && (
-            <button type="button" className="outline-button" onClick={() => { setEditingMomentId(null); setMomentForm(emptyMomentForm); setMomentMessage('') }}>
+            <Button type="button" variant="outline-danger" className="outline-button" onClick={() => { setEditingMomentId(null); setMomentForm(emptyMomentForm); setMomentMessage('') }}>
               Batal Edit
-            </button>
+            </Button>
           )}
-        </form>
+        </Form>
 
         <div className="admin-products">
           <h2>Daftar Momen</h2>
+          {momentsLoading && <p role="status"><Spinner size="sm" animation="border" className="me-2" />Memuat dokumentasi...</p>}
           {moments.map((moment) => (
-            <article key={moment.id} className="admin-product-row">
+            <Card as="article" key={moment.id} className="admin-product-row">
               {moment.image_url ? <img src={moment.image_url} alt={moment.title} /> : <div className="admin-product-placeholder">M</div>}
               <div>
                 <strong>{moment.title}</strong>
                 <span>{moment.event_date}{moment.location ? ` • ${moment.location}` : ''}</span>
               </div>
-              <button type="button" className="icon-button" onClick={() => editMoment(moment)} aria-label={`Edit ${moment.title}`}><Pencil size={16} /></button>
-              <button type="button" className="icon-button danger" onClick={() => deleteMoment(moment)} aria-label={`Hapus ${moment.title}`}><Trash2 size={16} /></button>
-            </article>
+              <Button type="button" variant="outline-secondary" className="icon-button" onClick={() => editMoment(moment)} aria-label={`Edit ${moment.title}`}><Pencil size={16} /></Button>
+              <Button type="button" variant="outline-danger" className="icon-button danger" onClick={() => setDeleteTarget({ type: 'moment', item: moment })} aria-label={`Hapus ${moment.title}`}><Trash2 size={16} /></Button>
+            </Card>
           ))}
-          {moments.length === 0 && <p className="admin-list-empty">Belum ada dokumentasi event.</p>}
+          {!momentsLoading && moments.length === 0 && <p className="admin-list-empty">Belum ada dokumentasi event.</p>}
         </div>
-        </div>
+        </Container>
       </>}
+      <Modal show={Boolean(deleteTarget)} onHide={() => !deleting && setDeleteTarget(null)} centered>
+        <Modal.Header closeButton={!deleting}>
+          <Modal.Title>Konfirmasi penghapusan</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          {deleteTarget && (
+            <p>
+              Hapus {deleteTarget.type === 'product' ? 'produk' : 'dokumentasi'}{' '}
+              <strong>&quot;{deleteTarget.item.name ?? deleteTarget.item.title}&quot;</strong>?
+              Tindakan ini tidak dapat dibatalkan.
+            </p>
+          )}
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="outline-secondary" onClick={() => setDeleteTarget(null)} disabled={deleting}>Batal</Button>
+          <Button variant="danger" onClick={confirmDelete} disabled={deleting}>
+            {deleting && <Spinner size="sm" animation="border" className="me-2" />}
+            Hapus
+          </Button>
+        </Modal.Footer>
+      </Modal>
     </div>
   )
 }
