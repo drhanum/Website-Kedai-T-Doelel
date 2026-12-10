@@ -35,8 +35,8 @@ dokumentasi kegiatan, serta menghubungi kedai untuk pesanan melalui WhatsApp.
 ## Teknologi
 
 - React dan React Router
+- React Bootstrap dan Bootstrap
 - Vite
-- Tailwind CSS
 - Supabase untuk data katalog, dokumentasi acara, dan autentikasi admin
 - Vercel untuk deployment
 
