@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from "react";
-import { Plus, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Plus } from "lucide-react";
 import { supabase } from "../lib/supabase";
+import { Alert, Button, Card, Col, Container, Form, Modal, Row } from "react-bootstrap";
 
 function CustomerStoriesSection() {
   const [dialogOpen, setDialogOpen] = useState(false);
-  const dialogRef = useRef(null);
   const [stories, setStories] = useState([]);
   const [loading, setLoading] = useState(Boolean(supabase));
   const [loadError, setLoadError] = useState(
@@ -15,14 +15,6 @@ function CustomerStoriesSection() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [submitMessage, setSubmitMessage] = useState("");
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-
-    if (dialogOpen && !dialog.open) dialog.showModal();
-    if (!dialogOpen && dialog.open) dialog.close();
-  }, [dialogOpen]);
 
   useEffect(() => {
     if (!supabase) return;
@@ -86,7 +78,7 @@ function CustomerStoriesSection() {
 
   return (
     <section className="testimonials">
-      <div className="container">
+      <Container>
         <p className="eyebrow">Testimoni pelanggan</p>
         <h2 className="section-title">Cerita dari pelanggan</h2>
         {loading && <p className="testimonial-status">Memuat cerita pelanggan...</p>}
@@ -96,15 +88,21 @@ function CustomerStoriesSection() {
         )}
         {submitMessage && <p className="testimonial-status" role="status">{submitMessage}</p>}
         {stories.length > 0 && (
-          <div className="testimonial-grid">
+          <Row className="testimonial-grid g-4">
             {stories.map((item) => (
-              <blockquote key={item.id}>
-                <p>“{item.story}”</p>
-                <footer>— {item.name}</footer>
-              </blockquote>
+              <Col key={item.id} xs={12} md={6} lg={4}>
+                <Card as="blockquote" className="testimonial-card h-100">
+                  <Card.Body>
+                    <Card.Text>“{item.story}”</Card.Text>
+                    <Card.Footer>— {item.name}</Card.Footer>
+                  </Card.Body>
+                </Card>
+              </Col>
             ))}
-            <button
+            <Col xs={12} md={6} lg={4}>
+            <Button
               type="button"
+              variant="outline-danger"
               className="testimonial-add-card"
               onClick={() => {
                 setSubmitError("");
@@ -113,13 +111,16 @@ function CustomerStoriesSection() {
             >
               <span className="testimonial-add-icon"><Plus size={38} /></span>
               <span>Bagikan cerita Anda</span>
-            </button>
-          </div>
+            </Button>
+            </Col>
+          </Row>
         )}
         {stories.length === 0 && (
-          <div className="testimonial-grid">
-            <button
+          <Row className="testimonial-grid g-4">
+            <Col xs={12} md={6} lg={4}>
+            <Button
               type="button"
+              variant="outline-danger"
               className="testimonial-add-card"
               onClick={() => {
                 setSubmitError("");
@@ -128,42 +129,31 @@ function CustomerStoriesSection() {
             >
               <span className="testimonial-add-icon"><Plus size={38} /></span>
               <span>Bagikan cerita Anda</span>
-            </button>
-          </div>
+            </Button>
+            </Col>
+          </Row>
         )}
-        <dialog
-          ref={dialogRef}
-          className="testimonial-dialog"
-          onClose={() => setDialogOpen(false)}
-          aria-labelledby="testimonial-dialog-title"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) setDialogOpen(false);
-          }}
-        >
-          <button
-            type="button"
-            className="testimonial-dialog-close"
-            aria-label="Tutup formulir"
-            onClick={() => setDialogOpen(false)}
-          >
-            <X size={20} />
-          </button>
-          <form className="testimonial-form" onSubmit={submitStory}>
-            <h3 id="testimonial-dialog-title">Bagikan cerita Anda</h3>
+        <Modal show={dialogOpen} onHide={() => setDialogOpen(false)} centered>
+          <Modal.Header closeButton>
+            <Modal.Title>Bagikan cerita Anda</Modal.Title>
+          </Modal.Header>
+          <Modal.Body>
+          <Form className="testimonial-form" onSubmit={submitStory}>
             <p>Ceritakan pengalaman Anda berbelanja di Kedai T&apos;Doelel. Tidak perlu login; cerita akan langsung ditampilkan.</p>
-            <label>
-              Nama
-              <input
+            <Form.Group className="mb-3">
+              <Form.Label>Nama</Form.Label>
+              <Form.Control
                 type="text"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 maxLength={80}
                 required
               />
-            </label>
-            <label>
-              Cerita Anda
-              <textarea
+            </Form.Group>
+            <Form.Group className="mb-3">
+              <Form.Label>Cerita Anda</Form.Label>
+              <Form.Control
+                as="textarea"
                 value={story}
                 onChange={(event) => setStory(event.target.value)}
                 minLength={10}
@@ -171,14 +161,15 @@ function CustomerStoriesSection() {
                 rows={4}
                 required
               />
-            </label>
-            {submitError && <p className="testimonial-status testimonial-status-error">{submitError}</p>}
-            <button type="submit" className="primary-button" disabled={submitting}>
+            </Form.Group>
+            {submitError && <Alert variant="danger">{submitError}</Alert>}
+            <Button type="submit" variant="danger" className="primary-button" disabled={submitting}>
               {submitting ? "Mengirim..." : "Kirim Cerita"}
-            </button>
-          </form>
-        </dialog>
-      </div>
+            </Button>
+          </Form>
+          </Modal.Body>
+        </Modal>
+      </Container>
     </section>
   );
 }

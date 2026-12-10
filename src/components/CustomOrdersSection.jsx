@@ -6,6 +6,7 @@ import {
   PackageCheck,
   Ribbon,
 } from "lucide-react";
+import { Button, Col, Container, Row } from "react-bootstrap";
 import { Link } from "react-router-dom";
 import bandros from "../assets/bandros.jpeg";
 import buket from "../assets/buket.jpeg";
@@ -33,7 +34,9 @@ function CustomOrdersSection() {
 
   return (
     <section className="custom-preview">
-      <div className="container custom-preview-grid">
+      <Container>
+      <Row className="custom-preview-grid g-5 align-items-center">
+        <Col lg={6}>
         <div
           className="custom-preview-art"
           role="region"
@@ -61,8 +64,9 @@ function CustomOrdersSection() {
             role="group"
             aria-label="Kontrol foto produk"
           >
-            <button
+            <Button
               type="button"
+              variant="outline-light"
               className="custom-preview-carousel-arrow"
               aria-label="Foto sebelumnya"
               onClick={() =>
@@ -70,12 +74,13 @@ function CustomOrdersSection() {
               }
             >
               <ChevronLeft size={18} />
-            </button>
+            </Button>
             <div className="custom-preview-carousel-dots">
               {slides.map((slide, index) => (
-                <button
+                <Button
                   key={slide.label}
                   type="button"
+                  variant="light"
                   className={
                     index === activeIndex
                       ? "custom-preview-carousel-dot is-active"
@@ -87,16 +92,19 @@ function CustomOrdersSection() {
                 />
               ))}
             </div>
-            <button
+            <Button
               type="button"
+              variant="outline-light"
               className="custom-preview-carousel-arrow"
               aria-label="Foto berikutnya"
               onClick={() => setActiveIndex((activeIndex + 1) % slideCount)}
             >
               <ChevronRight size={18} />
-            </button>
+            </Button>
           </div>
         </div>
+        </Col>
+        <Col lg={6}>
         <div>
           <p className="eyebrow">Pesanan spesial</p>
           <h2 className="section-title">
@@ -114,11 +122,13 @@ function CustomOrdersSection() {
               <PackageCheck size={18} /> Pesanan besar
             </span>
           </div>
-          <Link to="/custom-order" className="primary-button">
+          <Button as={Link} to="/custom-order" variant="danger" className="primary-button">
             Atur Pesanan <ArrowRight size={18} />
-          </Link>
+          </Button>
         </div>
-      </div>
+        </Col>
+      </Row>
+      </Container>
     </section>
   );
 }

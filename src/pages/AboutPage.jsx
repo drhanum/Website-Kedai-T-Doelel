@@ -5,6 +5,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
+import { Card, Col, Container, Row } from "react-bootstrap";
 import aboutKedaiImage from "../assets/about-kedai.jpeg";
 import CustomerStoriesSection from "../components/CustomerStoriesSection";
 
@@ -21,12 +22,14 @@ function AboutPage() {
           </p>
         </div>
       </header>
-      <section className="about-story container">
-        <div className="about-story-grid">
+      <Container as="section" className="about-story">
+        <Row className="about-story-grid g-4 align-items-center">
+          <Col lg={6}>
           <div className="about-story-art">
             <img src={aboutKedaiImage} alt="Cerita Kedai T'Doelel" />
           </div>
-          <div>
+          </Col>
+          <Col lg={6}>
             <p className="eyebrow">Cerita kami</p>
             <h2 className="section-title">
               Melayani setiap momen dengan perhatian pada detail
@@ -38,9 +41,9 @@ function AboutPage() {
               kebutuhan kuliner, buket, hampers, serta perlengkapan ibadah untuk
               setiap kesempatan.
             </p>
-          </div>
-        </div>
-        <div className="about-values-grid">
+          </Col>
+        </Row>
+        <Row className="about-values-grid g-3">
           {[
             {
               icon: HeartHandshake,
@@ -58,17 +61,22 @@ function AboutPage() {
               text: "Setiap detail disusun agar cocok untuk hadiah maupun acara.",
             },
           ].map(({ icon: Icon, title, text }) => (
-            <div key={title} className="about-value-card">
-              <Icon />
-              <h3>{title}</h3>
-              <p>{text}</p>
-            </div>
+            <Col key={title} md={4}>
+            <Card className="about-value-card h-100">
+              <Card.Body>
+                <Icon />
+                <Card.Title as="h3">{title}</Card.Title>
+                <Card.Text>{text}</Card.Text>
+              </Card.Body>
+            </Card>
+            </Col>
           ))}
-        </div>
-      </section>
+        </Row>
+      </Container>
       <CustomerStoriesSection />
-      <section className="location-section container">
-        <div className="location-grid">
+      <Container as="section" className="location-section">
+        <Row className="location-grid g-4">
+          <Col lg={7}>
           <div className="map-frame">
             <iframe
               title="Lokasi Kedai T'Doelel"
@@ -77,7 +85,9 @@ function AboutPage() {
               referrerPolicy="no-referrer-when-downgrade"
             />
           </div>
-          <div className="location-card">
+          </Col>
+          <Col lg={5}>
+          <Card className="location-card h-100"><Card.Body>
             <p className="eyebrow">Lokasi & jam</p>
             <h2>Kunjungi toko kami</h2>
             <div className="location-details">
@@ -109,9 +119,10 @@ function AboutPage() {
             >
               Buka Google Maps
             </a>
-          </div>
-        </div>
-      </section>
+          </Card.Body></Card>
+          </Col>
+        </Row>
+      </Container>
     </div>
   );
 }

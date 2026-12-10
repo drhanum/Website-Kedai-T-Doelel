@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowRight, ChevronLeft, ChevronRight, ShoppingBag } from 'lucide-react'
+import { Button, Container } from 'react-bootstrap'
 import { Link } from 'react-router-dom'
 import mie from '../assets/mie.jpeg'
 import mie2 from '../assets/mie2.jpeg'
@@ -39,7 +40,7 @@ function HeroSection() {
           />
         ))}
       </div>
-      <div className="hero-inner container">
+      <Container className="hero-inner">
         <div className="hero-copy">
           <p className="hero-kicker"><span /> Hangat & penuh makna</p>
           <h1>
@@ -47,29 +48,31 @@ function HeroSection() {
           </h1>
           <p className="hero-description">Kuliner istimewa, buket elegan, dan perlengkapan ibadah berkualitas dalam satu pilihan toko yang hangat dan terpercaya.</p>
           <div className="hero-actions">
-            <Link to="/katalog/kuliner" className="accent-button">
+            <Button as={Link} to="/katalog/kuliner" variant="warning" className="accent-button">
               <ShoppingBag size={18} /> Jelajahi Produk
-            </Link>
-            <Link to="/custom-order" className="hero-outline-button">
+            </Button>
+            <Button as={Link} to="/custom-order" variant="outline-light" className="hero-outline-button">
               Pesan Custom <ArrowRight size={18} />
-            </Link>
+            </Button>
           </div>
         </div>
         {slideCount > 1 && (
           <div className="hero-carousel-controls" role="group" aria-label="Kontrol foto produk">
-            <button
+            <Button
               type="button"
+              variant="outline-light"
               className="hero-carousel-arrow"
               aria-label="Foto sebelumnya"
               onClick={() => setActiveIndex((currentIndex + slideCount - 1) % slideCount)}
             >
               <ChevronLeft size={18} />
-            </button>
+            </Button>
             <div className="hero-carousel-dots">
               {slides.map((product, index) => (
-                <button
+                <Button
                   key={product.image}
                   type="button"
+                  variant="light"
                   className={index === currentIndex ? 'hero-carousel-dot is-active' : 'hero-carousel-dot'}
                   aria-label={`Tampilkan foto ${product.label} ${index + 1}`}
                   aria-current={index === currentIndex ? 'true' : undefined}
@@ -77,17 +80,18 @@ function HeroSection() {
                 />
               ))}
             </div>
-            <button
+            <Button
               type="button"
+              variant="outline-light"
               className="hero-carousel-arrow"
               aria-label="Foto berikutnya"
               onClick={() => setActiveIndex((currentIndex + 1) % slideCount)}
             >
               <ChevronRight size={18} />
-            </button>
+            </Button>
           </div>
         )}
-      </div>
+      </Container>
     </section>
   )
 }

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { MessageCircle, PackageCheck, Palette, Users } from "lucide-react";
+import { Button, Col, Container, Form, Row } from "react-bootstrap";
 
 function CustomOrderPage() {
   const [form, setForm] = useState({
@@ -36,9 +37,9 @@ function CustomOrderPage() {
           </p>
         </div>
       </header>
-      <section className="custom-order-section container">
-        <div className="custom-order-grid">
-          <div>
+      <Container as="section" className="custom-order-section">
+        <Row className="custom-order-grid g-4">
+          <Col lg={5}>
             <h2 className="section-title">Pilihan layanan</h2>
             <div className="custom-service-list">
               {[
@@ -69,22 +70,23 @@ function CustomOrderPage() {
                 </div>
               ))}
             </div>
-          </div>
-          <form onSubmit={sendToWhatsapp} className="custom-order-form">
+          </Col>
+          <Col lg={7}>
+          <Form onSubmit={sendToWhatsapp} className="custom-order-form">
             <h2>Simulasi Pemesanan</h2>
-            <div className="form-grid">
-              <label>
-                Nama
-                <input
+            <Row className="form-grid g-3">
+              <Form.Group as={Col} md={6}>
+                <Form.Label>Nama</Form.Label>
+                <Form.Control
                   name="name"
                   value={form.name}
                   onChange={update}
                   required
                 />
-              </label>
-              <label>
-                Jenis Pesanan
-                <select name="category" value={form.category} onChange={update}>
+              </Form.Group>
+              <Form.Group as={Col} md={6}>
+                <Form.Label>Jenis Pesanan</Form.Label>
+                <Form.Select name="category" value={form.category} onChange={update}>
                   <option>Snack Box</option>
                   <option>Bandros</option>
                   <option>Surabi</option>
@@ -92,45 +94,47 @@ function CustomOrderPage() {
                   <option>Baso Aci/Mie Jebew</option>
                   <option>Custom Buket</option>
                   <option>Hampers Acara</option>
-                </select>
-              </label>
-              <label>
-                Jumlah Pesanan
-                <input
+                </Form.Select>
+              </Form.Group>
+              <Form.Group as={Col} md={6}>
+                <Form.Label>Jumlah Pesanan</Form.Label>
+                <Form.Control
                   name="quantity"
                   value={form.quantity}
                   onChange={update}
                   required
                   placeholder="Contoh: 50 box"
                 />
-              </label>
-              <label>
-                Tanggal Acara
-                <input
+              </Form.Group>
+              <Form.Group as={Col} md={6}>
+                <Form.Label>Tanggal Acara</Form.Label>
+                <Form.Control
                   type="date"
                   name="date"
                   value={form.date}
                   onChange={update}
                   required
                 />
-              </label>
-              <label className="full-width">
-                Catatan pesanan
-                <textarea
+              </Form.Group>
+              <Form.Group as={Col} xs={12}>
+                <Form.Label>Catatan pesanan</Form.Label>
+                <Form.Control
+                  as="textarea"
                   name="notes"
                   value={form.notes}
                   onChange={update}
                   rows="4"
                   placeholder="Tema, rasa, warna, kartu ucapan, atau kebutuhan khusus..."
                 />
-              </label>
-            </div>
-            <button type="submit" className="primary-button form-submit">
+              </Form.Group>
+            </Row>
+            <Button type="submit" variant="danger" className="primary-button form-submit">
               <MessageCircle size={18} /> Kirim ke WhatsApp
-            </button>
-          </form>
-        </div>
-      </section>
+            </Button>
+          </Form>
+          </Col>
+        </Row>
+      </Container>
     </div>
   );
 }

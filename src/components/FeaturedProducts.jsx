@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import { ArrowRight, ChevronLeft, ChevronRight, Star } from 'lucide-react'
+import { Button, Card, Container, Spinner } from 'react-bootstrap'
 import { Link } from 'react-router-dom'
 import { useProducts } from '../hooks/useProducts'
 import { formatPriceRange } from '../lib/formatPriceRange'
@@ -29,7 +30,7 @@ function FeaturedProducts() {
 
   return (
     <section className="featured-section">
-      <div className="container">
+      <Container>
         <div className="section-heading-row">
           <div><p className="eyebrow">Dari katalog</p><h2 className="section-title">Produk unggulan</h2></div>
           <div className="featured-heading-actions">
@@ -46,32 +47,32 @@ function FeaturedProducts() {
             <Link to={categoryRoutes[products[0]?.category] ?? '/katalog/kuliner'} className="section-link">Lihat katalog <ArrowRight size={16} /></Link>
           </div>
         </div>
-        {loading && <p className="featured-status">Memuat produk unggulan...</p>}
-        {error && <p className="featured-status featured-status-error">{error}</p>}
+        {loading && <p className="featured-status" role="status"><Spinner size="sm" animation="border" className="me-2" />Memuat produk unggulan...</p>}
+        {error && <p className="featured-status featured-status-error" role="alert">{error}</p>}
         {!loading && !error && products.length === 0 && (
           <p className="featured-status">Belum ada produk yang ditandai sebagai unggulan.</p>
         )}
         {products.length > 0 && (
           <div className="featured-grid" ref={productsTrack} aria-label="Daftar produk unggulan">
             {products.map((product, index) => (
-              <article key={product.id ?? product.name} className="product-card">
+              <Card as="article" key={product.id ?? product.name} className="product-card">
                 <div className="product-card-image">
                   {product.image_url
                     ? <img src={product.image_url} alt={product.name} />
                     : <span>{String(index + 1).padStart(2, '0')}</span>}
                   <span className="product-badge"><Star size={12} fill="currentColor" /> Unggulan</span>
                 </div>
-                <div className="product-card-body">
+                <Card.Body className="product-card-body">
                   <p className="product-category">{categoryLabels[product.category] ?? product.category}</p>
-                  <h3>{product.name}</h3>
+                  <Card.Title as="h3">{product.name}</Card.Title>
                   <p className="product-price">{formatPriceRange(product)}</p>
-                  <a href={`https://wa.me/6281315002696?text=${encodeURIComponent(`Halo, saya tertarik dengan ${product.name}`)}`} target="_blank" rel="noreferrer" className="outline-button product-order">Pesan via WhatsApp</a>
-                </div>
-              </article>
+                  <Button as="a" variant="outline-danger" href={`https://wa.me/6281315002696?text=${encodeURIComponent(`Halo, saya tertarik dengan ${product.name}`)}`} target="_blank" rel="noreferrer" className="outline-button product-order">Pesan via WhatsApp</Button>
+                </Card.Body>
+              </Card>
             ))}
           </div>
         )}
-      </div>
+      </Container>
     </section>
   )
 }

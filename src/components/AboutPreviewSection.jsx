@@ -4,17 +4,21 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
+import { Button, Col, Container, Row } from "react-bootstrap";
 import { Link } from "react-router-dom";
 import previewAboutImage from "../assets/preview-about.jpeg";
 
 function AboutPreviewSection() {
   return (
     <section className="about-preview">
-      <div className="container about-preview-grid">
+      <Container>
+      <Row className="about-preview-grid g-5 align-items-center">
+        <Col lg={6}>
         <div className="about-preview-art">
           <img src={previewAboutImage} alt="Tentang Kedai T'Doelel" />
         </div>
-        <div>
+        </Col>
+        <Col lg={6}>
           <p className="eyebrow">Tentang Kedai T'Doelel</p>
           <h2 className="section-title">
             Dibuat dengan hati, untuk momen yang berarti
@@ -36,11 +40,12 @@ function AboutPreviewSection() {
               </div>
             ))}
           </div>
-          <Link to="/tentang-kami" className="about-preview-link">
+          <Button as={Link} to="/tentang-kami" variant="outline-danger" className="about-preview-link">
             Kenali Kami <ArrowRight size={18} />
-          </Link>
-        </div>
-      </div>
+          </Button>
+        </Col>
+      </Row>
+      </Container>
     </section>
   );
 }
