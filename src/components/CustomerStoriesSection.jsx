@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
-import { Plus } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, Plus, Quote } from "lucide-react";
 import { supabase } from "../lib/supabase";
-import { Alert, Button, Card, Col, Container, Form, Modal, Row } from "react-bootstrap";
+import { Alert, Button, Card, Container, Form, Modal } from "react-bootstrap";
 
 function CustomerStoriesSection() {
+  const storiesTrack = useRef(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [stories, setStories] = useState([]);
   const [loading, setLoading] = useState(Boolean(supabase));
@@ -76,30 +77,51 @@ function CustomerStoriesSection() {
     }
   };
 
+  const scrollStories = (direction) => {
+    storiesTrack.current?.scrollBy({
+      left: direction * storiesTrack.current.clientWidth * 0.8,
+      behavior: "smooth",
+    });
+  };
+
   return (
     <section className="testimonials">
       <Container>
-        <p className="eyebrow">Testimoni pelanggan</p>
-        <h2 className="section-title">Cerita dari pelanggan</h2>
+        <div className="section-heading-row testimonial-heading-row">
+          <div>
+            <p className="eyebrow">Testimoni pelanggan</p>
+            <h2 className="section-title">Cerita dari pelanggan</h2>
+          </div>
+          {stories.length > 1 && (
+            <div className="testimonial-carousel-controls" role="group" aria-label="Kontrol cerita pelanggan">
+              <button type="button" aria-label="Cerita sebelumnya" onClick={() => scrollStories(-1)}>
+                <ChevronLeft size={18} />
+              </button>
+              <button type="button" aria-label="Cerita berikutnya" onClick={() => scrollStories(1)}>
+                <ChevronRight size={18} />
+              </button>
+            </div>
+          )}
+        </div>
         {loading && <p className="testimonial-status">Memuat cerita pelanggan...</p>}
         {loadError && <p className="testimonial-status testimonial-status-error">{loadError}</p>}
         {!loading && !loadError && stories.length === 0 && (
           <p className="testimonial-status">Belum ada cerita pelanggan. Jadilah yang pertama berbagi.</p>
         )}
         {submitMessage && <p className="testimonial-status" role="status">{submitMessage}</p>}
-        {stories.length > 0 && (
-          <Row className="testimonial-grid g-4">
+        {(stories.length > 0 || (!loading && !loadError)) && (
+          <div className="testimonial-grid" ref={storiesTrack} aria-label="Daftar cerita pelanggan">
             {stories.map((item) => (
-              <Col key={item.id} xs={12} md={6} lg={4}>
-                <Card as="blockquote" className="testimonial-card h-100">
-                  <Card.Body>
-                    <Card.Text>“{item.story}”</Card.Text>
-                    <Card.Footer>— {item.name}</Card.Footer>
-                  </Card.Body>
-                </Card>
-              </Col>
+              <Card as="article" key={item.id} className="testimonial-card">
+                <Card.Body>
+                  <span className="testimonial-card-icon" aria-hidden="true">
+                    <Quote size={18} fill="currentColor" />
+                  </span>
+                  <Card.Text>“{item.story}”</Card.Text>
+                  <Card.Footer>— {item.name}</Card.Footer>
+                </Card.Body>
+              </Card>
             ))}
-            <Col xs={12} md={6} lg={4}>
             <Button
               type="button"
               variant="outline-danger"
@@ -112,26 +134,7 @@ function CustomerStoriesSection() {
               <span className="testimonial-add-icon"><Plus size={38} /></span>
               <span>Bagikan cerita Anda</span>
             </Button>
-            </Col>
-          </Row>
-        )}
-        {stories.length === 0 && (
-          <Row className="testimonial-grid g-4">
-            <Col xs={12} md={6} lg={4}>
-            <Button
-              type="button"
-              variant="outline-danger"
-              className="testimonial-add-card"
-              onClick={() => {
-                setSubmitError("");
-                setDialogOpen(true);
-              }}
-            >
-              <span className="testimonial-add-icon"><Plus size={38} /></span>
-              <span>Bagikan cerita Anda</span>
-            </Button>
-            </Col>
-          </Row>
+          </div>
         )}
         <Modal show={dialogOpen} onHide={() => setDialogOpen(false)} centered>
           <Modal.Header closeButton>

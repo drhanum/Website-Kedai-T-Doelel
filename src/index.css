@@ -1554,26 +1554,74 @@ button {
   padding-block: 64px;
 }
 
-.testimonial-grid {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
-  gap: 16px;
-  margin-top: 28px;
+.testimonial-heading-row {
+  margin-bottom: 28px;
 }
 
-.testimonial-grid blockquote {
-  flex: 0 1 440px;
-  min-height: 210px;
+.testimonial-carousel-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.testimonial-carousel-controls button {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: white;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.testimonial-carousel-controls button:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.testimonial-grid {
+  display: flex;
+  overflow-x: auto;
+  align-items: stretch;
+  gap: 16px;
+  padding: 4px 2px 16px;
+  scroll-behavior: smooth;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+}
+
+.testimonial-card {
+  flex: 0 0 calc((100% - 48px) / 4);
+  min-width: 0;
+  min-height: 230px;
   margin: 0;
   border-radius: 22px;
   background: var(--soft);
-  padding: 24px;
+  scroll-snap-align: start;
+  transition: 180ms ease;
+}
+
+.testimonial-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 36px rgba(30, 30, 30, 0.1);
+}
+
+.testimonial-card-icon {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--ink);
 }
 
 .testimonial-add-card {
-  flex: 0 0 210px;
-  min-height: 210px;
+  flex: 0 0 calc((100% - 48px) / 4);
+  min-height: 230px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2136,6 +2184,11 @@ img.catalog-card-image {
     flex-basis: calc((100% - 20px) / 2);
   }
 
+  .testimonial-card,
+  .testimonial-add-card {
+    flex-basis: calc((100% - 16px) / 2);
+  }
+
 }
 
 @media (max-width: 640px) {
@@ -2176,6 +2229,11 @@ img.catalog-card-image {
     flex-basis: 82%;
   }
 
+  .testimonial-card,
+  .testimonial-add-card {
+    flex-basis: 82%;
+  }
+
   .custom-preview-art,
   .about-preview-art {
     min-height: 300px;
@@ -2202,11 +2260,6 @@ img.catalog-card-image {
   .about-values-grid,
   .location-grid {
     grid-template-columns: 1fr;
-  }
-
-  .testimonial-grid blockquote,
-  .testimonial-add-card {
-    flex-basis: 100%;
   }
 
   .testimonial-add-card {
@@ -2310,7 +2363,7 @@ body {
 }
 
 .testimonial-grid {
-  gap: 0;
+  gap: 16px;
 }
 
 .testimonial-card,
@@ -2323,6 +2376,12 @@ body {
 
 .testimonial-card .card-body {
   padding: 24px;
+  display: flex;
+  flex-direction: column;
+}
+
+.testimonial-card .card-text {
+  flex: 1;
 }
 
 .testimonial-card .card-footer {
